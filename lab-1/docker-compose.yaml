@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: lab-1-frontend:latest
+    ports:
+      - "8080:5000"
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    networks:
+      - app-network
+    deploy:
+      replicas: 1
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+    deploy:
+      replicas: 1
+
+networks:
+  app-network:
+    driver: overlay

@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto-broker
+    networks:
+      - factory-net
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/data:/mosquitto/data
+    restart: unless-stopped
+
+  edge-device:
+    build:
+      context: ./edge-device
+    container_name: edge-device
+    networks:
+      - factory-net
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    environment:
+      - MQTT_BROKER=mosquitto-broker
+      - MQTT_PORT=1883
+      - MQTT_TOPIC=factory/temperature
+      - SENSOR_ID=sensor-001
+
+  fog-gateway:
+    image: nodered/node-red:latest
+    container_name: fog-gateway
+    networks:
+      - factory-net
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./node-red/data:/data
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Moscow
+
+  cloud-monitor:
+    build:
+      context: ./cloud
+    container_name: cloud-monitor
+    networks:
+      - factory-net
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    environment:
+      - MQTT_BROKER=mosquitto-broker
+      - MQTT_PORT=1883
+      - MQTT_TOPIC=cloud/alerts
+
+networks:
+  factory-net:
+    driver: bridge
+    name: factory-net

@@ -1,0 +1,120 @@
+[
+    {
+        "id": "9051ec109b8bb549",
+        "type": "tab",
+        "label": "lab-3",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "mqtt_in",
+        "type": "mqtt in",
+        "z": "9051ec109b8bb549",
+        "name": "Edge Temperature",
+        "topic": "factory/temperature",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "mqtt_broker",
+        "inputs": 0,
+        "x": 130,
+        "y": 240,
+        "wires": [
+            [
+                "counter_total",
+                "switch_temp"
+            ]
+        ]
+    },
+    {
+        "id": "switch_temp",
+        "type": "switch",
+        "z": "9051ec109b8bb549",
+        "name": "Filter >80°C",
+        "property": "payload.temperature",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "gt",
+                "v": "80",
+                "vt": "num"
+            },
+            {
+                "t": "else"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 530,
+        "y": 240,
+        "wires": [
+            [
+                "mqtt_cloud",
+                "counter_alert"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "mqtt_cloud",
+        "type": "mqtt out",
+        "z": "9051ec109b8bb549",
+        "name": "To Cloud",
+        "topic": "cloud/alerts",
+        "qos": "1",
+        "retain": "false",
+        "broker": "mqtt_broker",
+        "x": 760,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "counter_total",
+        "type": "debug",
+        "z": "9051ec109b8bb549",
+        "name": "Total: ",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "payload.temperature",
+        "statusVal": "payload.temperature",
+        "statusType": "auto",
+        "x": 510,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "counter_alert",
+        "type": "debug",
+        "z": "9051ec109b8bb549",
+        "name": "🚨 Alert sent",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 780,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "mqtt_broker",
+        "type": "mqtt-broker",
+        "name": "Factory MQTT",
+        "broker": "mosquitto-broker",
+        "port": "1883",
+        "clientid": "nodered-fog",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthQos": "0",
+        "willQos": "0"
+    }
+]

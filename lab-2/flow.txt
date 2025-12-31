@@ -1,0 +1,95 @@
+e.askarov@e-askarov archive % brew install kind
+
+
+e.askarov@e-askarov archive % kind create cluster
+Creating cluster "kind" ...
+ ✓ Ensuring node image (kindest/node:v1.35.0) 🖼
+ ✓ Preparing nodes 📦
+ ✓ Writing configuration 📜
+ ✓ Starting control-plane 🕹️
+ ✓ Installing CNI 🔌
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-kind"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-kind
+
+
+e.askarov@e-askarov archive % kubectl config get-contexts
+CURRENT   NAME        CLUSTER     AUTHINFO    NAMESPACE
+*         kind-kind   kind-kind   kind-kind
+e.askarov@e-askarov archive % kubectl config current-context
+kind-kind
+e.askarov@e-askarov archive %
+
+
+e.askarov@e-askarov lab-2 % kubectl apply -f k8s/deployment/redis-deployment.yaml
+deployment.apps/redis-deployment created
+e.askarov@e-askarov lab-2 % kubectl get deploy
+NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+redis-deployment   0/1     1            0           6s
+e.askarov@e-askarov lab-2 % kubectl get deploy
+NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+redis-deployment   1/1     1            1           10s
+
+
+e.askarov@e-askarov lab-2 % kubectl apply -f k8s/service/redis-service.yaml
+service/redis-service created
+e.askarov@e-askarov lab-2 % kubectl get service
+NAME            TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+kubernetes      ClusterIP   10.96.0.1       <none>        443/TCP    4m44s
+redis-service   ClusterIP   10.96.172.225   <none>        6379/TCP   4s
+
+
+e.askarov@e-askarov lab-2 % kind load docker-image lab-1-frontend:v1
+Image: "lab-1-frontend:v1" with ID "sha256:1c272ee99aabffe5d315b30c8323b40490357b1104032ccd8ef2de6171a32086" not yet present on node "kind-control-plane", loading...
+
+e.askarov@e-askarov lab-2 % kubectl apply -f k8s/deployment/frontend-deployment.yaml
+deployment.apps/frontend-deployment unchanged
+e.askarov@e-askarov lab-2 % kubectl get deploy
+NAME                  READY   UP-TO-DATE   AVAILABLE   AGE
+frontend-deployment   3/3     3            3           12m
+redis-deployment      1/1     1            1           14m
+e.askarov@e-askarov lab-2 % kubectl get pods
+NAME                                   READY   STATUS    RESTARTS   AGE
+frontend-deployment-7ff47dfbf8-qkqmx   1/1     Running   0          2m19s
+frontend-deployment-7ff47dfbf8-sjhjm   1/1     Running   0          12m
+frontend-deployment-7ff47dfbf8-ws4xq   1/1     Running   0          2m20s
+redis-deployment-746648b6f5-nmzkh      1/1     Running   0          14m
+
+
+
+e.askarov@e-askarov lab-2 % kubectl apply -f k8s/service/frontend-service.yaml
+service/frontend-service created
+
+e.askarov@e-askarov lab-2 % kubectl get service
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+frontend-service   NodePort    10.96.188.18    <none>        5000:30000/TCP   6s
+kubernetes         ClusterIP   10.96.0.1       <none>        443/TCP          19m
+redis-service      ClusterIP   10.96.172.225   <none>        6379/TCP         14m
+
+
+Kind не предоставляет NodePort напрямую, как Minikube. Port Forward (самый простой)
+
+
+e.askarov@e-askarov lab-2 % kubectl port-forward service/frontend-service 8080:5000
+Forwarding from 127.0.0.1:8080 -> 5000
+Forwarding from [::1]:8080 -> 5000
+
+
+e.askarov@e-askarov lab-2 % kubectl apply -f k8s/deployment/frontend-deployment.yaml
+deployment.apps/frontend-deployment configured
+
+kubectl describe deploy frontend-deploy
+Events:
+  Type    Reason             Age    From                   Message
+  ----    ------             ----   ----                   -------
+  Normal  ScalingReplicaSet  2m33s  deployment-controller  Scaled up replica set frontend-deployment-7ff47dfbf8 from 0 to 3
+  Normal  ScalingReplicaSet  36s    deployment-controller  Scaled up replica set frontend-deployment-5787795b65 from 0 to 1
+  Normal  ScalingReplicaSet  35s    deployment-controller  Scaled down replica set frontend-deployment-7ff47dfbf8 from 3 to 2
+  Normal  ScalingReplicaSet  35s    deployment-controller  Scaled up replica set frontend-deployment-5787795b65 from 1 to 2
+  Normal  ScalingReplicaSet  34s    deployment-controller  Scaled down replica set frontend-deployment-7ff47dfbf8 from 2 to 1
+  Normal  ScalingReplicaSet  34s    deployment-controller  Scaled up replica set frontend-deployment-5787795b65 from 2 to 3
+  Normal  ScalingReplicaSet  33s    deployment-controller  Scaled down replica set frontend-deployment-7ff47dfbf8 from 1 to 0
+
+

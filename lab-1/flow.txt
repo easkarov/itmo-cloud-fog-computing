@@ -1,0 +1,61 @@
+e.askarov@e-askarov lab-1 % docker compose up
+
+[+] Running 4/4
+ ✔ frontend                    Built                                                                                                                                       0.0s
+ ✔ Network lab-1_app-network   Created                                                                                                                                     0.0s
+ ✔ Container lab-1-redis-1     Created                                                                                                                                     0.1s
+ ✔ Container lab-1-frontend-1  Created
+
+
+(.venv) e.askarov@e-askarov lab-1 % docker ps
+CONTAINER ID   IMAGE                           COMMAND                  CREATED              STATUS          PORTS                                                      NAMES
+c16b86b041c1   lab-1-frontend                  "python app.py"          25 seconds ago       Up 24 seconds   0.0.0.0:8080->5000/tcp                                     lab-1-frontend-1
+394cd58c23cd   redis:7-alpine                  "docker-entrypoint.s…"   About a minute ago   Up 24 seconds   0.0.0.0:6379->6379/tcp                                     lab-1-redis-1
+
+
+(.venv) e.askarov@e-askarov lab-1 % docker swarm init
+Swarm initialized: current node (sbkpyfvpkmzpjdcxypsc984r5) is now a manager.
+
+
+(.venv) e.askarov@e-askarov lab-1 % docker stack deploy -c docker-compose.yaml lab-1
+Since --detach=false was not specified, tasks will be created in the background.
+In a future release, --detach=false will become the default.
+Updating service lab-1_redis (id: oeid5ktkg3go5ufwbeg3ictec)
+Creating service lab-1_frontend
+
+
+(.venv) e.askarov@e-askarov lab-1 % docker ps
+CONTAINER ID   IMAGE                           COMMAND                  CREATED              STATUS              PORTS                                                      NAMES
+bad7d1ddf10d   lab-1-frontend:latest           "python app.py"          22 seconds ago       Up 21 seconds       5000/tcp                                                   lab-1_frontend.1.l2mgrk4dgnfvle2loetfrim29
+bc7dd7faa892   redis:7-alpine                  "docker-entrypoint.s…"   About a minute ago   Up About a minute   6379/tcp                                                   lab-1_redis.1.ud1sundtstizgcorwddjg20nk
+
+
+(.venv) e.askarov@e-askarov lab-1 % docker kill bad7d1ddf10d
+bad7d1ddf10d
+
+
+CONTAINER ID   IMAGE                           COMMAND                  CREATED              STATUS              PORTS                                                      NAMES
+8ae7309a156a   lab-1-frontend:latest           "python app.py"          9 seconds ago        Up 5 seconds        5000/tcp                                                   lab-1_frontend.1.iyk80u7e8zq4mggnig8lrnx5q
+bc7dd7faa892   redis:7-alpine                  "docker-entrypoint.s…"   About a minute ago   Up About a minute   6379/tcp                                                   lab-1_redis.1.ud1sundtstizgcorwddjg20nk
+
+
+(.venv) e.askarov@e-askarov lab-1 % docker service scale lab-1_frontend=5
+lab-1_frontend scaled to 5
+overall progress: 5 out of 5 tasks
+1/5: running   [==================================================>]
+2/5: running   [==================================================>]
+3/5: running   [==================================================>]
+4/5: running   [==================================================>]
+5/5: running   [==================================================>]
+verify: Service lab-1_frontend converged
+
+(.venv) e.askarov@e-askarov lab-1 % docker ps
+CONTAINER ID   IMAGE                           COMMAND                  CREATED              STATUS              PORTS                                                      NAMES
+864964b50a0f   lab-1-frontend:latest           "python app.py"          13 seconds ago       Up 13 seconds       5000/tcp                                                   lab-1_frontend.5.nyke2f9chk5857glupsboemcy
+ec193613eee6   lab-1-frontend:latest           "python app.py"          13 seconds ago       Up 13 seconds       5000/tcp                                                   lab-1_frontend.3.fvdc52j2m8yiatm24ixbikzwe
+925bdcc5533c   lab-1-frontend:latest           "python app.py"          13 seconds ago       Up 13 seconds       5000/tcp                                                   lab-1_frontend.4.jf4jaaxxfosmcqkpzm726696l
+838994123bb0   lab-1-frontend:latest           "python app.py"          13 seconds ago       Up 13 seconds       5000/tcp                                                   lab-1_frontend.2.wzxjv20bj8i2rr3jh94sngpv5
+8ae7309a156a   lab-1-frontend:latest           "python app.py"          About a minute ago   Up About a minute   5000/tcp                                                   lab-1_frontend.1.iyk80u7e8zq4mggnig8lrnx5q
+bc7dd7faa892   redis:7-alpine                  "docker-entrypoint.s…"   3 minutes ago        Up 3 minutes        6379/tcp                                                   lab-1_redis.1.ud1sundtstizgcorwddjg20nk
+
+
